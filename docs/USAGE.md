@@ -111,7 +111,36 @@ a 402 response, available through `getQuotaUsage()`.
 | `username` | no | Author display name. Used by the registration stage. |
 | `email` | no | Author email. Used for blocklist correlation. |
 | `rawMessage` | mail integrations: yes | The full RFC 822 message, **byte for byte** — no CRLF normalisation, no header rewriting. This is what enables real cryptographic DKIM verification. Without it the auth stage falls back to header-only checking, which an attacker defeats by pasting any `DKIM-Signature` header. |
+| `context` | no | A `ScanContext` that says what the content replies to or belongs to. See [Context](#context). |
 | `headers` | mail integrations: recommended | E-mail headers (`From`, `Subject`, `List-Id`, `Authentication-Results`, …) as a `array<string, string>`. These are message headers, not HTTP headers. |
+
+### Context
+
+A short reply can be fine in one place and spam in another. "Thanks, that worked!" under a real question is normal, but the same words under a thread about something else are not. Pass a `ScanContext` to tell the backend what the content belongs to:
+
+```php
+use Spamtroll\Sdk\Request\CheckSpamRequest;
+use Spamtroll\Sdk\Request\ScanContext;
+
+$request = new CheckSpamRequest(
+    content: $post->body,
+    source: CheckSpamRequest::SOURCE_FORUM,
+    ipAddress: $post->ip,
+    context: new ScanContext(
+        kind: ScanContext::KIND_FORUM_REPLY,
+        title: $thread->title,
+        parent: $thread->firstPost, // or the post being answered
+    ),
+);
+```
+
+| Field | Limit | Notes |
+|---|---|---|
+| `kind` | 32 bytes | A short lowercase word: `forum_reply`, `comment`, `email` (constants `KIND_*`). Other characters become an underscore. |
+| `title` | 500 bytes | The thread, the item or the e-mail subject, for example "Photo published on example.com". |
+| `parent` | 8 KiB | The text being replied to: the first post of a thread, the post the author answers, or the description of the commented item. |
+
+All fields are optional. The SDK cuts long values to the limits on a character boundary, so a long thread never makes a scan fail. Only the AI stage reads the context, and only when the other checks cannot decide. It is a hint: it never makes spam safe, and the text is treated as untrusted like `content`. It needs a backend that supports it; an older backend ignores the field.
 
 ### Source constants
 

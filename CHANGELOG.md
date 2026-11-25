@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ScanContext` and the new last argument `CheckSpamRequest::$context`. It says what the content replies to or belongs to (`kind`, `title`, `parent`), for example the first post of a thread or the item that is commented on. The backend gives it to the AI stage as a hint. The SDK cuts long values to the backend limits on a character boundary, cleans `kind`, and leaves the field out when the context is empty. Existing code keeps working: the argument is optional and the payload is unchanged without it. The backend needs to support `context`; an older one ignores the field.
+
 ## [0.11.0] - 2026-11-25
 
 This release adds batch scanning. It does not break compatibility with 0.10.x.

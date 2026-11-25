@@ -37,6 +37,7 @@ final class CheckSpamRequest
      * @param ?string $email Author e-mail address.
      * @param ?string $rawMessage Full RFC 822 message, byte for byte, for real DKIM verification.
      * @param array<string, string> $headers E-mail headers (From, Subject, Authentication-Results, …).
+     * @param ?ScanContext $context What the content replies to or belongs to. Optional, a hint for the AI stage.
      */
     public function __construct(
         public readonly string $content,
@@ -46,6 +47,7 @@ final class CheckSpamRequest
         public readonly ?string $email = null,
         public readonly ?string $rawMessage = null,
         public readonly array $headers = [],
+        public readonly ?ScanContext $context = null,
     ) {
     }
 
@@ -82,6 +84,10 @@ final class CheckSpamRequest
         }
         if ($this->headers !== []) {
             $data['headers'] = $this->headers;
+        }
+        $context = $this->context?->toArray() ?? [];
+        if ($context !== []) {
+            $data['context'] = $context;
         }
 
         return $data;

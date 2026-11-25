@@ -18,8 +18,8 @@ final class BatchCheckRequest
     public const MAX_ITEMS = 100;
 
     /**
-     * The backend also rejects a batch whose content and raw messages add up
-     * to more than 2 MB. The SDK does not check this: it cannot shorten the
+     * The backend also rejects a batch whose content, raw messages and context
+     * text add up to more than 2 MB. The SDK does not check this: it cannot shorten the
      * data for you, and the backend answers with a 422 that comes back as a
      * skipped result.
      */
