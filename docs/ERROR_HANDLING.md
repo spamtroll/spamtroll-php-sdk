@@ -105,7 +105,7 @@ wrong for a `switch` or a narrow database column. Log it verbatim.
 | Reason | Meaning |
 |---|---|
 | `transport_error` | The call itself failed: no API key, DNS, refused connection, timeout, 401, 5xx after retries, or an adapter that threw something unexpected. `getFailure()` has the throwable. |
-| `quota_exceeded` | HTTP 402. The account's daily scan quota is spent. `getQuotaUsage()` returns `{current, limit, plan, reset_at}` for your admin UI. |
+| `quota_exceeded` | HTTP 402. The account's scan quota is spent. `getQuotaUsage()` returns `{current, limit, plan, reset_at}` for your admin UI. |
 | `payment_required` | HTTP 402 without a recognised code. |
 | `rate_limited` | HTTP 429. Back off; the backend allows 100 scans/minute per API key. |
 | `validation_error`, `forbidden`, `not_found`, … | Lower-cased `error.code` from a 4xx. |
@@ -160,7 +160,7 @@ normalises all of them:
 
 ```json
 {"success": false, "error": {"code": "VALIDATION_ERROR", "message": "Content is required", "request_id": "…"}}
-{"success": false, "error": {"code": "QUOTA_EXCEEDED", "message": "Daily scan limit reached.", "usage": {…}}}
+{"success": false, "error": {"code": "QUOTA_EXCEEDED", "message": "Scan limit reached.", "usage": {…}}}
 {"error": true, "message": "Rate limit exceeded. Maximum 100 requests per minute."}
 ```
 

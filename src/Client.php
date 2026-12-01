@@ -33,7 +33,7 @@ final class Client
 
     /**
      * A POST /scan/check that reaches the backend consumes a scan from the
-     * caller's daily quota *before* the scan runs, so a 500 has already been
+     * caller's scan quota *before* the scan runs, so a 500 has already been
      * paid for. Retrying it three times bills a customer three times for one
      * failed scan, during an outage they did not cause. One retry covers a
      * genuinely transient fault; more is just billing them for our downtime.
@@ -129,7 +129,7 @@ final class Client
      * Scan several items in one call (POST /scan/batch), throwing on anything
      * that prevents a call from finishing.
      *
-     * The backend counts the whole batch as one scan for the daily quota. An
+     * The backend counts the whole batch as one scan for the scan quota. An
      * item it could not scan is reported inside a successful answer, and comes
      * back as a skipped result. Prefer checkBatchOrHam() unless you want to
      * handle the exceptions yourself.

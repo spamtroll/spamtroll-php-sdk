@@ -15,6 +15,11 @@ their own HTTP transport (so WP calls go through `wp_remote_*` and respect
 admin filters, IPS calls go through `\IPS\Http\Url`) by implementing one
 interface.
 
+## Scan limits
+
+See [Limits and quotas](https://spamtroll.io/faq#limits) for current scan allowances, reset times and
+request limits.
+
 ## Requirements
 
 - PHP 8.2 or newer

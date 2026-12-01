@@ -48,7 +48,7 @@ function failureModes(): array
         'rate limited (429, legacy envelope)' => static fn (FakeHttpClient $http) => $http
             ->queueJson(429, ['error' => true, 'message' => 'Rate limit exceeded. Maximum 100 requests per minute.']),
         'quota exhausted (402)' => static fn (FakeHttpClient $http) => $http
-            ->queueJson(402, ['success' => false, 'error' => ['code' => 'QUOTA_EXCEEDED', 'message' => 'Daily scan limit reached.']]),
+            ->queueJson(402, ['success' => false, 'error' => ['code' => 'QUOTA_EXCEEDED', 'message' => 'Scan limit reached.']]),
         'server error (500)' => static fn (FakeHttpClient $http) => $http
             ->queueJson(500, ['success' => false, 'error' => ['code' => 'INTERNAL_ERROR', 'message' => 'Scan failed']])
             ->queueJson(500, ['success' => false, 'error' => ['code' => 'INTERNAL_ERROR', 'message' => 'Scan failed']]),
@@ -133,7 +133,7 @@ it('reports quota exhaustion as a skip, not as a transport failure', function ()
         'success' => false,
         'error' => [
             'code' => 'QUOTA_EXCEEDED',
-            'message' => 'Daily scan limit reached. Upgrade your plan at /dashboard/billing.',
+            'message' => 'Scan limit reached. Upgrade your plan at /dashboard/billing.',
             'usage' => ['current' => 200, 'limit' => 200, 'plan' => 'free'],
         ],
     ]);

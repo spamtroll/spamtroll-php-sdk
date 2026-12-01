@@ -160,7 +160,7 @@ Good to know:
 - `new BatchCheckRequest([...])` throws `InvalidArgumentException` for an
   empty list, more than 100 items, or an item that is not a `CheckSpamRequest`.
   This is a coding mistake, so it is not swallowed.
-- The backend counts the whole batch as one scan for the daily quota.
+- The backend counts the whole batch as one scan for the scan quota.
 - The backend refuses a batch where content and raw messages together
   are more than 2 MB. You get a 422 and every result is skipped.
   Split the batch into smaller ones.
@@ -194,7 +194,7 @@ are on the [FAQ](https://spamtroll.io/faq#limits); the daily one depends on your
 | Limit | Value | Response |
 |---|---|---|
 | Rate limiter | Per API key, per minute | 429 |
-| Daily quota | Per platform per day; depends on the plan | 429, `error.code = RATE_LIMITED` |
+| Scan quota | Per platform per day; depends on the plan | 429, `error.code = RATE_LIMITED` |
 | Unknown submission, or one owned by another platform | — | **404**, not 403 |
 | `correct_label` other than `spam` / `ham` | — | 422 |
 

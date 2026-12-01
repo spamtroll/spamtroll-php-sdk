@@ -82,7 +82,7 @@ it('returns a CheckSpamResponse with isQuotaExceeded=true on 402 QUOTA_EXCEEDED'
         'success' => false,
         'error' => [
             'code' => 'QUOTA_EXCEEDED',
-            'message' => 'Daily scan limit reached. Upgrade your plan at /dashboard/billing.',
+            'message' => 'Scan limit reached. Upgrade your plan at /dashboard/billing.',
             'usage' => [
                 'current' => 200,
                 'limit' => 200,
@@ -164,7 +164,7 @@ it('retries a GET 5xx up to maxRetries before throwing ServerException', functio
 });
 
 it('retries a POST 5xx exactly once, whatever maxRetries says', function (): void {
-    // The backend bills a scan against the daily quota before it runs, so a
+    // The backend bills a scan against the scan quota before it runs, so a
     // 500 has already been paid for. Three attempts would bill a customer
     // three times for one failed scan during an outage they did not cause.
     $http = fakeHttp()

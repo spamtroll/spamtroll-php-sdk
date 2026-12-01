@@ -127,7 +127,7 @@ typo in a settings field too.
 - Connection failures and timeouts: retried up to `maxRetries`.
 - `GET` + 5xx: retried up to `maxRetries`.
 - `POST` + 5xx: retried **once**, whatever `maxRetries` says. The backend
-  charges the caller's daily scan quota *before* running the scan, so a
+  charges the caller's scan quota *before* running the scan, so a
   500 has already been paid for; retrying three times bills a customer
   three scans for one failed scan during an outage they did not cause.
 - 401, 402, 429 and other 4xx: never retried.

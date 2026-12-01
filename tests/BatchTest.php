@@ -81,7 +81,7 @@ it('skips the items the backend left out of the answer', function (): void {
 it('returns skipped results when the quota is used up', function (): void {
     $http = fakeHttp()->queueJson(402, [
         'success' => false,
-        'error' => ['code' => 'QUOTA_EXCEEDED', 'message' => 'Daily quota exceeded'],
+        'error' => ['code' => 'QUOTA_EXCEEDED', 'message' => 'Scan quota exceeded'],
     ]);
 
     $response = makeClient($http)->checkBatch(batchOf(2));

@@ -9,7 +9,7 @@ use InvalidArgumentException;
 /**
  * A group of items for POST /scan/batch.
  *
- * The backend counts a whole batch as one scan against the daily quota and
+ * The backend counts a whole batch as one scan against the scan quota and
  * answers with one result per item, in the same order.
  */
 final class BatchCheckRequest
