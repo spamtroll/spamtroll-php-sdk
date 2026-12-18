@@ -1,5 +1,7 @@
 # Spamtroll PHP SDK
 
+Maintained by [Przemek Peron](https://github.com/przemekperon).
+
 [![Latest Version](https://img.shields.io/packagist/v/spamtroll/php-sdk.svg)](https://packagist.org/packages/spamtroll/php-sdk)
 [![PHP Version](https://img.shields.io/packagist/php-v/spamtroll/php-sdk.svg)](https://packagist.org/packages/spamtroll/php-sdk)
 [![CI](https://github.com/spamtroll/spamtroll-php-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/spamtroll/spamtroll-php-sdk/actions/workflows/ci.yml)
