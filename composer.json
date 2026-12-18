@@ -5,6 +5,12 @@
     "license": "MIT",
     "keywords": ["spamtroll", "spam", "anti-spam", "sdk", "api"],
     "homepage": "https://spamtroll.io",
+    "authors": [
+        {
+            "name": "Przemek Peron",
+            "homepage": "https://github.com/przemekperon"
+        }
+    ],
     "support": {
         "source": "https://github.com/spamtroll/spamtroll-php-sdk",
         "issues": "https://github.com/spamtroll/spamtroll-php-sdk/issues"
