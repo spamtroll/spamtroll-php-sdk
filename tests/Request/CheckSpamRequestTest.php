@@ -80,3 +80,39 @@ it('leaves content below the cap untouched', function (): void {
     expect($request->isContentTruncated())->toBeFalse()
         ->and($request->toArray()['content'])->toBe('short body');
 });
+
+it('omits disabled_checks by default and when the list is empty', function (): void {
+    expect((new CheckSpamRequest('hi'))->toArray())->toBe(['content' => 'hi', 'source' => 'generic'])
+        ->and((new CheckSpamRequest('hi', disabledChecks: []))->toArray())
+        ->toBe(['content' => 'hi', 'source' => 'generic']);
+});
+
+it('exposes the supported disabled check names', function (): void {
+    expect(CheckSpamRequest::CHECK_RBL)->toBe('rbl')
+        ->and(CheckSpamRequest::CHECK_AI)->toBe('ai')
+        ->and(CheckSpamRequest::SUPPORTED_DISABLED_CHECKS)->toBe(['rbl', 'ai']);
+});
+
+it('serialises disabled_checks for rbl, ai and both', function (array $checks): void {
+    $request = new CheckSpamRequest('hi', disabledChecks: $checks);
+
+    expect($request->toArray())->toBe([
+        'content' => 'hi',
+        'source' => 'generic',
+        'disabled_checks' => $checks,
+    ]);
+})->with([
+    'rbl' => [['rbl']],
+    'ai' => [['ai']],
+    'both' => [['rbl', 'ai']],
+]);
+
+it('rejects an unsupported disabled check', function (string $value): void {
+    expect(fn () => new CheckSpamRequest('hi', disabledChecks: [$value]))
+        ->toThrow(InvalidArgumentException::class);
+})->with(['unknown' => ['bayes'], 'wrong case' => ['RBL'], 'empty' => ['']]);
+
+it('rejects a duplicate disabled check', function (): void {
+    expect(fn () => new CheckSpamRequest('hi', disabledChecks: ['rbl', 'rbl']))
+        ->toThrow(InvalidArgumentException::class);
+});

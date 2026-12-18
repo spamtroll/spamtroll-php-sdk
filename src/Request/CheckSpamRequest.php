@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Spamtroll\Sdk\Request;
 
+use InvalidArgumentException;
+
 final class CheckSpamRequest
 {
     public const SOURCE_FORUM = 'forum';
@@ -29,6 +31,15 @@ final class CheckSpamRequest
      */
     public const MAX_CONTENT_BYTES = 65536;
 
+    /** Name of the DNS blocklist check, for `disabledChecks`. */
+    public const CHECK_RBL = 'rbl';
+
+    /** Name of the AI check, for `disabledChecks`. */
+    public const CHECK_AI = 'ai';
+
+    /** The only values the backend accepts in `disabled_checks`. */
+    public const SUPPORTED_DISABLED_CHECKS = [self::CHECK_RBL, self::CHECK_AI];
+
     /**
      * @param string $content Plain-text body to scan.
      * @param string $source One of the SOURCE_* constants.
@@ -37,6 +48,10 @@ final class CheckSpamRequest
      * @param ?string $email Author e-mail address.
      * @param ?string $rawMessage Full RFC 822 message, byte for byte, for real DKIM verification.
      * @param array<string, string> $headers E-mail headers (From, Subject, Authentication-Results, …).
+     * @param list<string> $disabledChecks Checks to skip for this scan: CHECK_RBL and/or CHECK_AI.
+     *                                     Empty (the default) keeps every check on.
+     *
+     * @throws InvalidArgumentException When $disabledChecks has an unsupported value or a duplicate.
      */
     public function __construct(
         public readonly string $content,
@@ -46,7 +61,20 @@ final class CheckSpamRequest
         public readonly ?string $email = null,
         public readonly ?string $rawMessage = null,
         public readonly array $headers = [],
+        public readonly array $disabledChecks = [],
     ) {
+        $seen = [];
+        foreach ($disabledChecks as $check) {
+            if (!is_string($check) || !in_array($check, self::SUPPORTED_DISABLED_CHECKS, true)) {
+                throw new InvalidArgumentException(
+                    'Unsupported disabled check. Use "' . self::CHECK_RBL . '" or "' . self::CHECK_AI . '".',
+                );
+            }
+            if (isset($seen[$check])) {
+                throw new InvalidArgumentException('Disabled check "' . $check . '" is given more than once.');
+            }
+            $seen[$check] = true;
+        }
     }
 
     /**
@@ -82,6 +110,9 @@ final class CheckSpamRequest
         }
         if ($this->headers !== []) {
             $data['headers'] = $this->headers;
+        }
+        if ($this->disabledChecks !== []) {
+            $data['disabled_checks'] = array_values($this->disabledChecks);
         }
 
         return $data;

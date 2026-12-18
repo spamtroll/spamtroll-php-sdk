@@ -112,6 +112,24 @@ a 402 response, available through `getQuotaUsage()`.
 | `email` | no | Author email. Used for blocklist correlation. |
 | `rawMessage` | mail integrations: yes | The full RFC 822 message, **byte for byte** — no CRLF normalisation, no header rewriting. This is what enables real cryptographic DKIM verification. Without it the auth stage falls back to header-only checking, which an attacker defeats by pasting any `DKIM-Signature` header. |
 | `headers` | mail integrations: recommended | E-mail headers (`From`, `Subject`, `List-Id`, `Authentication-Results`, …) as a `array<string, string>`. These are message headers, not HTTP headers. |
+| `disabledChecks` | no | List of checks to skip for this scan. Use `CHECK_RBL` (`rbl`) and/or `CHECK_AI` (`ai`). Other values and duplicates throw `InvalidArgumentException`. Empty (the default) keeps every check on, and the field is not sent. |
+
+### Skipping checks
+
+Pass `disabledChecks` to skip a check for one scan. For example, to skip
+the AI check for a trusted source:
+
+```php
+new CheckSpamRequest(
+    content: $text,
+    source: CheckSpamRequest::SOURCE_COMMENT,
+    ipAddress: $ip,
+    disabledChecks: [CheckSpamRequest::CHECK_AI],
+);
+```
+
+It is sent as `disabled_checks`. Batch items support it too, because each
+item is a `CheckSpamRequest`.
 
 ### Source constants
 

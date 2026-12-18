@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `CheckSpamRequest` has a new optional `disabledChecks` argument. It is a list
+  of checks to skip for one scan: `CHECK_RBL` (`rbl`) and `CHECK_AI` (`ai`).
+  It is sent as `disabled_checks`, also for items in a batch. Unsupported values
+  and duplicates throw `InvalidArgumentException`. If you do not use it, the
+  request is the same as before.
+
 ## [0.11.0] - 2026-11-25
 
 This release adds batch scanning. It does not break compatibility with 0.10.x.

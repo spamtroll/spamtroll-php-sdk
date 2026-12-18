@@ -146,3 +146,17 @@ it('keeps the order of the items and re-indexes the list', function (): void {
     expect(array_keys($request->items))->toBe([0, 1])
         ->and($request->toArray()['items'][1]['content'])->toBe('second');
 });
+
+it('serialises disabled_checks for each batch item', function (): void {
+    $request = new BatchCheckRequest([
+        new CheckSpamRequest('first', disabledChecks: ['rbl']),
+        new CheckSpamRequest('second'),
+        new CheckSpamRequest('third', disabledChecks: ['rbl', 'ai']),
+    ]);
+
+    $items = $request->toArray()['items'];
+
+    expect($items[0]['disabled_checks'])->toBe(['rbl'])
+        ->and($items[1])->not->toHaveKey('disabled_checks')
+        ->and($items[2]['disabled_checks'])->toBe(['rbl', 'ai']);
+});
