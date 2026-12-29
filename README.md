@@ -162,7 +162,7 @@ $request = new CheckSpamRequest(
 
 Fields and ranges: `honeypotFilled` (bool), `fillTimeMs` (0–86400000),
 `accountAgeSeconds` (0–3153600000), `priorPosts` (0–10000000),
-`postsLastHour` (0–10000) and `linkCount` (0–10000). Whole numbers outside a
+`postsLastHour` (0–10000, not counting the current post) and `linkCount` (0–10000). Whole numbers outside a
 range are sent as-is and treated by the backend as unknown, never an error.
 The same object works for each item of a batch; `null` or an empty
 `ClientSignals` omits the `signals` field entirely, so old requests keep the
