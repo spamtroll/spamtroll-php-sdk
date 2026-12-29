@@ -133,6 +133,48 @@ native scale. Don't build a blocking threshold out of either — the
 platform's thresholds live in the backend and the server already applied
 them.
 
+## Declared form signals and degraded responses
+
+`CheckSpamRequest` accepts an optional `signals` argument of type
+`Request\ClientSignals`. All fields are nullable: `null` leaves a field out,
+while an explicit `false` or `0` is sent. Values are declared by your
+integration and unverified; the backend turns them into informational
+`CLIENT_*` symbols (category `form`, weight 0) that do not change the score
+or verdict. E-mail domain checks can likewise emit `EMAIL_DISPOSABLE` or
+`EMAIL_NO_MX` (category `email`, weight 0), visible through `getSymbols()`.
+
+```php
+use Spamtroll\Sdk\Request\CheckSpamRequest;
+use Spamtroll\Sdk\Request\ClientSignals;
+
+$request = new CheckSpamRequest(
+    content: $message,
+    signals: new ClientSignals(
+        honeypotFilled: false,
+        fillTimeMs: 0,
+        accountAgeSeconds: 864000,
+        priorPosts: 12,
+        postsLastHour: 1,
+        linkCount: 1,
+    ),
+);
+```
+
+Fields and ranges: `honeypotFilled` (bool), `fillTimeMs` (0–86400000),
+`accountAgeSeconds` (0–3153600000), `priorPosts` (0–10000000),
+`postsLastHour` (0–10000) and `linkCount` (0–10000). Whole numbers outside a
+range are sent as-is and treated by the backend as unknown, never an error.
+The same object works for each item of a batch; `null` or an empty
+`ClientSignals` omits the `signals` field entirely, so old requests keep the
+exact response.
+
+When a stage fails or panics, the API returns a partial verdict with
+`degraded: true` and `missing_stages` naming the failed stages.
+`CheckSpamResponse::isDegraded()` and `getMissingStages()` expose them on a
+single scan and on each batch item. Older servers do not send these fields, so
+they read as `false` and `[]`; degradation does not change the verdict or
+fail-open behaviour.
+
 ## Custom HTTP adapter
 
 ```php

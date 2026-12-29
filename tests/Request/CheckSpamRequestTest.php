@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Spamtroll\Sdk\Request\CheckSpamRequest;
+use Spamtroll\Sdk\Request\ClientSignals;
 
 it('serialises a minimal payload to the canonical pair', function (): void {
     $request = new CheckSpamRequest('hello');
@@ -115,4 +116,56 @@ it('rejects an unsupported disabled check', function (string $value): void {
 it('rejects a duplicate disabled check', function (): void {
     expect(fn () => new CheckSpamRequest('hi', disabledChecks: ['rbl', 'rbl']))
         ->toThrow(InvalidArgumentException::class);
+});
+
+it('omits signals by default and when every signal is omitted', function (): void {
+    expect((new CheckSpamRequest('hi'))->toArray())->toBe(['content' => 'hi', 'source' => 'generic'])
+        ->and((new CheckSpamRequest('hi', signals: new ClientSignals()))->toArray())
+        ->toBe(['content' => 'hi', 'source' => 'generic']);
+});
+
+it('serialises signals, keeping an explicit false and zero', function (): void {
+    $signals = new ClientSignals(
+        honeypotFilled: false,
+        fillTimeMs: 0,
+        accountAgeSeconds: 0,
+        priorPosts: 0,
+        postsLastHour: 0,
+        linkCount: 0,
+    );
+
+    expect($signals->isEmpty())->toBeFalse()
+        ->and((new CheckSpamRequest('hi', signals: $signals))->toArray())->toBe([
+            'content' => 'hi',
+            'source' => 'generic',
+            'signals' => [
+                'honeypot_filled' => false,
+                'fill_time_ms' => 0,
+                'account_age_seconds' => 0,
+                'prior_posts' => 0,
+                'posts_last_hour' => 0,
+                'link_count' => 0,
+            ],
+        ]);
+});
+
+it('serialises only the signals that were provided', function (): void {
+    $signals = new ClientSignals(honeypotFilled: true, fillTimeMs: 4200, linkCount: 3);
+
+    expect((new CheckSpamRequest('hi', signals: $signals))->toArray()['signals'])->toBe([
+        'honeypot_filled' => true,
+        'fill_time_ms' => 4200,
+        'link_count' => 3,
+    ]);
+});
+
+it('sends out-of-range whole numbers for the backend to treat as unknown', function (): void {
+    // The backend treats a whole number outside the range as unknown and
+    // emits no symbol; it is never a validation error, so the SDK passes it on.
+    $signals = new ClientSignals(priorPosts: -1, linkCount: 10001);
+
+    expect((new CheckSpamRequest('hi', signals: $signals))->toArray()['signals'])->toBe([
+        'prior_posts' => -1,
+        'link_count' => 10001,
+    ]);
 });

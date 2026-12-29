@@ -50,6 +50,8 @@ final class CheckSpamRequest
      * @param array<string, string> $headers E-mail headers (From, Subject, Authentication-Results, …).
      * @param list<string> $disabledChecks Checks to skip for this scan: CHECK_RBL and/or CHECK_AI.
      *                                     Empty (the default) keeps every check on.
+     * @param ?ClientSignals $signals Optional declared form/account signals.
+     *                                Null (the default) or an empty object omits the field.
      *
      * @throws InvalidArgumentException When $disabledChecks has an unsupported value or a duplicate.
      */
@@ -62,6 +64,7 @@ final class CheckSpamRequest
         public readonly ?string $rawMessage = null,
         public readonly array $headers = [],
         public readonly array $disabledChecks = [],
+        public readonly ?ClientSignals $signals = null,
     ) {
         $seen = [];
         foreach ($disabledChecks as $check) {
@@ -113,6 +116,12 @@ final class CheckSpamRequest
         }
         if ($this->disabledChecks !== []) {
             $data['disabled_checks'] = array_values($this->disabledChecks);
+        }
+        if ($this->signals !== null) {
+            $signals = $this->signals->toArray();
+            if ($signals !== []) {
+                $data['signals'] = $signals;
+            }
         }
 
         return $data;
