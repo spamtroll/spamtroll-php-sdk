@@ -66,6 +66,17 @@ $response->getQuotaUsage();   // ['current' => 200, 'limit' => 200, 'plan' => 'f
 See [ERROR_HANDLING.md](ERROR_HANDLING.md) for the full table of skip
 reasons.
 
+### Partial verdicts
+
+```php
+$response->isDegraded();       // at least one check failed; the verdict is partial
+$response->getMissingStages(); // names of the failed checks, e.g. ['rbl']
+```
+
+A degraded response still has a verdict. Use `getStatus()` as usual, and log
+the missing stages if you want to watch for service problems. Older backends
+do not send these fields: `isDegraded()` is then `false` and the list empty.
+
 ### Score normalisation
 
 The backend scores on an open-ended additive scale where the configured
