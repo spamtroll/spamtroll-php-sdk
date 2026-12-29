@@ -462,6 +462,44 @@ final class CheckSpamResponse extends Response
     }
 
     /**
+     * True when the backend reports that at least one stage failed or panicked
+     * and the verdict is partial. Failed stages are listed by getMissingStages().
+     *
+     * Older backends do not send the field, so it reads as false.
+     */
+    public function isDegraded(): bool
+    {
+        return $this->hasVerdict() && ($this->scanData['degraded'] ?? false) === true;
+    }
+
+    /**
+     * Sorted unique names of the stages that failed or panicked, as reported
+     * by the backend. Skipped and no-opinion stages are not listed.
+     *
+     * Returns [] when the backend did not send the field, including on an
+     * older server and on a skipped/failed scan.
+     *
+     * @return array<int, string>
+     */
+    public function getMissingStages(): array
+    {
+        if (!$this->hasVerdict()) {
+            return [];
+        }
+        $stages = $this->scanData['missing_stages'] ?? [];
+        if (!is_array($stages)) {
+            return [];
+        }
+
+        return array_values(array_map(
+            static fn (mixed $stage): string => is_scalar($stage)
+                ? ErrorEnvelope::truncate((string) $stage, self::MAX_LABEL_LENGTH)
+                : '',
+            $stages,
+        ));
+    }
+
+    /**
      * @return array<int, string>
      */
     public function getThreatCategories(): array

@@ -15,6 +15,8 @@ it('falls back to safe defaults when the payload is empty', function (): void {
         ->and($response->getThreatCategories())->toBe([])
         ->and($response->getSubmissionId())->toBeNull()
         ->and($response->getRequestId())->toBeNull()
+        ->and($response->isDegraded())->toBeFalse()
+        ->and($response->getMissingStages())->toBe([])
         ->and($response->isSpam())->toBeFalse();
 });
 
@@ -63,6 +65,46 @@ it('extracts symbol names from string and array entries', function (): void {
 
     expect($response->getSymbols())->toBe(['SIMPLE_STRING', 'OBJECT_SYMBOL', ''])
         ->and($response->getSymbolDetails())->toHaveCount(3);
+});
+
+it('reports degraded and missing stages when the backend sends them', function (): void {
+    $response = new CheckSpamResponse(true, 200, [
+        'success' => true,
+        'data' => [
+            'status' => 'safe',
+            'degraded' => true,
+            'missing_stages' => ['bayes', 'ip_check'],
+            'symbols' => [
+                ['name' => 'CLIENT_HONEYPOT_FILLED', 'score' => 0, 'category' => 'form'],
+                ['name' => 'EMAIL_DISPOSABLE', 'score' => 0, 'category' => 'email'],
+            ],
+        ],
+    ]);
+
+    expect($response->isDegraded())->toBeTrue()
+        ->and($response->getMissingStages())->toBe(['bayes', 'ip_check'])
+        ->and($response->getSymbols())->toBe(['CLIENT_HONEYPOT_FILLED', 'EMAIL_DISPOSABLE']);
+});
+
+it('does not report degradation for an older server or a skipped scan', function (): void {
+    $older = new CheckSpamResponse(true, 200, ['success' => true, 'data' => ['status' => 'safe']]);
+    $failed = new CheckSpamResponse(false, 500, ['degraded' => true, 'missing_stages' => ['bayes']]);
+
+    expect($older->isDegraded())->toBeFalse()
+        ->and($older->getMissingStages())->toBe([])
+        ->and($failed->isDegraded())->toBeFalse()
+        ->and($failed->getMissingStages())->toBe([]);
+});
+
+it('ignores a malformed missing_stages value', function (): void {
+    $response = new CheckSpamResponse(true, 200, [
+        'status' => 'safe',
+        'degraded' => true,
+        'missing_stages' => 'bayes',
+    ]);
+
+    expect($response->isDegraded())->toBeTrue()
+        ->and($response->getMissingStages())->toBe([]);
 });
 
 it('extracts threat categories', function (): void {

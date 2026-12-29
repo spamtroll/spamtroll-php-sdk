@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `CheckSpamRequest` has a new optional `signals` argument
+  (`Request\ClientSignals`). It is sent as `signals`, also for items in a
+  batch, and all fields are optional: `null` omits a field while an explicit
+  `false` or `0` is sent. The backend emits informational `CLIENT_*` symbols
+  at weight 0 that do not change the score or verdict. `null` or an empty
+  object leaves the field out, so old requests keep the exact response.
+- `CheckSpamResponse::isDegraded()` and `CheckSpamResponse::getMissingStages()`
+  expose the partial-verdict fields `degraded` and `missing_stages` on
+  `/scan/check` and on each `/scan/batch` item. They read as `false` / `[]`
+  when an older server or a skipped scan does not send them.
+
 ## [0.11.1] - 2026-12-01
 
 - Refer to the [Spamtroll limits and quotas FAQ](https://spamtroll.io/faq#limits) for current scan allowances and reset times.

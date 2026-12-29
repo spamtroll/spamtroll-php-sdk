@@ -6,6 +6,7 @@ use Spamtroll\Sdk\Exception\AuthenticationException;
 use Spamtroll\Sdk\Exception\ConnectionException;
 use Spamtroll\Sdk\Request\BatchCheckRequest;
 use Spamtroll\Sdk\Request\CheckSpamRequest;
+use Spamtroll\Sdk\Request\ClientSignals;
 use Spamtroll\Sdk\Response\BatchCheckResponse;
 use Spamtroll\Sdk\Response\CheckSpamResponse;
 
@@ -145,6 +146,38 @@ it('keeps the order of the items and re-indexes the list', function (): void {
 
     expect(array_keys($request->items))->toBe([0, 1])
         ->and($request->toArray()['items'][1]['content'])->toBe('second');
+});
+
+it('serialises signals for each batch item and omits them when absent', function (): void {
+    $request = new BatchCheckRequest([
+        new CheckSpamRequest('first', signals: new ClientSignals(honeypotFilled: false, fillTimeMs: 0)),
+        new CheckSpamRequest('second'),
+        new CheckSpamRequest('third', signals: new ClientSignals(priorPosts: 4)),
+    ]);
+
+    $items = $request->toArray()['items'];
+
+    expect($items[0]['signals'])->toBe(['honeypot_filled' => false, 'fill_time_ms' => 0])
+        ->and($items[1])->not->toHaveKey('signals')
+        ->and($items[2]['signals'])->toBe(['prior_posts' => 4]);
+});
+
+it('keeps degraded and missing_stages for each batch item', function (): void {
+    $http = fakeHttp()->queueJson(200, [
+        'success' => true,
+        'data' => ['results' => [
+            ['status' => 'safe', 'degraded' => true, 'missing_stages' => ['bayes', 'ip_check']],
+            ['status' => 'blocked', 'spam_score' => 20.0],
+        ]],
+    ]);
+
+    $results = makeClient($http)->checkBatch(batchOf(2))->getResults();
+
+    expect($results[0]->isDegraded())->toBeTrue()
+        ->and($results[0]->getMissingStages())->toBe(['bayes', 'ip_check'])
+        ->and($results[1]->isDegraded())->toBeFalse()
+        ->and($results[1]->getMissingStages())->toBe([])
+        ->and($results[1]->shouldBlock())->toBeTrue();
 });
 
 it('serialises disabled_checks for each batch item', function (): void {

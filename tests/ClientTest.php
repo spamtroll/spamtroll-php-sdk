@@ -10,6 +10,7 @@ use Spamtroll\Sdk\Exception\NotConfiguredException;
 use Spamtroll\Sdk\Exception\ServerException;
 use Spamtroll\Sdk\Exception\TimeoutException;
 use Spamtroll\Sdk\Request\CheckSpamRequest;
+use Spamtroll\Sdk\Request\ClientSignals;
 use Spamtroll\Sdk\Response\CheckSpamResponse;
 use Spamtroll\Sdk\Tests\Fake\FakeHttpClient;
 use Spamtroll\Sdk\Version;
@@ -45,6 +46,27 @@ it('sends checkSpam as POST with JSON body and the expected headers', function (
         'ip_address' => '1.2.3.4',
         'username' => 'bob',
         'email' => 'bob@example.com',
+    ]);
+});
+
+it('sends declared signals in the checkSpam JSON body', function (): void {
+    $http = fakeHttp()->queueJson(200, [
+        'success' => true,
+        'data' => ['status' => 'safe', 'spam_score' => 0],
+    ]);
+    $client = makeClient($http);
+
+    $client->checkSpam(new CheckSpamRequest('hello', signals: new ClientSignals(
+        honeypotFilled: false,
+        fillTimeMs: 0,
+        accountAgeSeconds: 864000,
+    )));
+
+    $body = json_decode((string) $http->lastCall()['body'], true);
+    expect($body['signals'])->toBe([
+        'honeypot_filled' => false,
+        'fill_time_ms' => 0,
+        'account_age_seconds' => 864000,
     ]);
 });
 
