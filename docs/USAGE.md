@@ -107,13 +107,14 @@ a 402 response, available through `getQuotaUsage()`.
 |---|---|---|
 | `content` | yes | Plain-text body. Strip HTML before passing. Truncated to 64 KiB (`MAX_CONTENT_BYTES`); `isContentTruncated()` tells you when that happened. |
 | `source` | yes (default `generic`) | See the table below. It changes how the backend scores the content, so getting it right matters. |
-| `ipAddress` | **strongly recommended** | The author's IP. **Omit it and the backend substitutes the IP the request came from — your own web server.** Every IP-based stage then scores your server instead of the spammer, your server accumulates the reputation, and `hosting_check` adds points to every single scan because your host is in a datacentre. |
+| `ipAddress` | **strongly recommended** | The author's IP. Without it, current backends skip the IP-based checks. Older backends substitute the IP the request came from (your own web server), which scores your server instead of the author. |
 | `username` | no | Author display name. Used by the registration stage. |
 | `email` | no | Author email. Used for blocklist correlation. |
 | `rawMessage` | mail integrations: yes | The full RFC 822 message, **byte for byte** — no CRLF normalisation, no header rewriting. This is what enables real cryptographic DKIM verification. Without it the auth stage falls back to header-only checking, which an attacker defeats by pasting any `DKIM-Signature` header. |
 | `context` | no | A `ScanContext` that says what the content replies to or belongs to. See [Context](#context). |
 | `headers` | mail integrations: recommended | E-mail headers (`From`, `Subject`, `List-Id`, `Authentication-Results`, …) as a `array<string, string>`. These are message headers, not HTTP headers. |
 | `disabledChecks` | no | List of checks to skip for this scan. Use `CHECK_RBL` (`rbl`) and/or `CHECK_AI` (`ai`). Other values and duplicates throw `InvalidArgumentException`. Empty (the default) keeps every check on, and the field is not sent. |
+| `signals` | no | A `ClientSignals` object with declared form and account context. See [Form and account signals](#form-and-account-signals). |
 
 ### Skipping checks
 
@@ -159,6 +160,36 @@ $request = new CheckSpamRequest(
 | `parent` | 8 KiB | The text being replied to: the first post of a thread, the post the author answers, or the description of the commented item. |
 
 All fields are optional. The SDK cuts long values to the limits on a character boundary, so a long thread never makes a scan fail. Only the AI stage reads the context, and only when the other checks cannot decide. It is a hint: it never makes spam safe, and the text is treated as untrusted like `content`. It needs a backend that supports it; an older backend ignores the field.
+
+### Form and account signals
+
+```php
+use Spamtroll\Sdk\Request\ClientSignals;
+
+new CheckSpamRequest(
+    content: $text,
+    source: CheckSpamRequest::SOURCE_COMMENT,
+    ipAddress: $ip,
+    signals: new ClientSignals(
+        honeypotFilled: false,
+        fillTimeMs: 4200,
+        priorPosts: 0,
+    ),
+);
+```
+
+| Property | Sent as | Meaning |
+|---|---|---|
+| `honeypotFilled` | `honeypot_filled` | The hidden honeypot field was filled in. |
+| `fillTimeMs` | `fill_time_ms` | Milliseconds from form render to submit (0–86400000). |
+| `accountAgeSeconds` | `account_age_seconds` | Age of the account in seconds (0–3153600000). |
+| `priorPosts` | `prior_posts` | Earlier posts by the author (0–10000000). |
+| `postsLastHour` | `posts_last_hour` | Posts in the last hour, not counting this one (0–10000). |
+| `linkCount` | `link_count` | Links in the content (0–10000). |
+
+Leave a property `null` when you do not know the value; `false` and `0` are
+real values and are sent. The backend currently records these as `CLIENT_*`
+symbols with weight 0, so they do not change the score or the verdict.
 
 ### Source constants
 

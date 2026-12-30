@@ -9,7 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `ScanContext` and the new last argument `CheckSpamRequest::$context`. It says what the content replies to or belongs to (`kind`, `title`, `parent`), for example the first post of a thread or the item that is commented on. The backend gives it to the AI stage as a hint. The SDK cuts long values to the backend limits on a character boundary, cleans `kind`, and leaves the field out when the context is empty. Existing code keeps working: the argument is optional and the payload is unchanged without it. The backend needs to support `context`; an older one ignores the field.
+- `ScanContext` and the new optional `context` argument on
+  `CheckSpamRequest`. It says what the content replies to or belongs to
+  (`kind`, `title`, `parent`), for example the first post of a thread or the
+  item that is commented on. The backend gives it to the AI stage as a hint.
+  The SDK cuts long values to the backend limits on a character boundary,
+  cleans `kind`, and leaves the field out when the context is empty. Existing
+  code keeps working: the argument is optional and the payload is unchanged
+  without it. The backend needs to support `context`; an older one ignores the
+  field.
+- `CheckSpamRequest` has a new optional `signals` argument
+  (`Request\ClientSignals`). It is sent as `signals`, also for items in a
+  batch, and all fields are optional: `null` omits a field while an explicit
+  `false` or `0` is sent. The backend emits informational `CLIENT_*` symbols
+  at weight 0 that do not change the score or verdict. `null` or an empty
+  object leaves the field out, so old requests keep the exact response.
+- `CheckSpamResponse::isDegraded()` and `CheckSpamResponse::getMissingStages()`
+  expose the partial-verdict fields `degraded` and `missing_stages` on
+  `/scan/check` and on each `/scan/batch` item. They read as `false` / `[]`
+  when an older server or a skipped scan does not send them.
 
 ## [0.11.1] - 2026-12-01
 
