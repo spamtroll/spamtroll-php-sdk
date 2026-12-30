@@ -52,6 +52,7 @@ final class CheckSpamRequest
      *                                     Empty (the default) keeps every check on.
      * @param ?ClientSignals $signals Optional declared form/account signals.
      *                                Null (the default) or an empty object omits the field.
+     * @param ?ScanContext $context What the content replies to or belongs to. Optional, a hint for the AI stage.
      *
      * @throws InvalidArgumentException When $disabledChecks has an unsupported value or a duplicate.
      */
@@ -65,6 +66,7 @@ final class CheckSpamRequest
         public readonly array $headers = [],
         public readonly array $disabledChecks = [],
         public readonly ?ClientSignals $signals = null,
+        public readonly ?ScanContext $context = null,
     ) {
         $seen = [];
         foreach ($disabledChecks as $check) {
@@ -122,6 +124,10 @@ final class CheckSpamRequest
             if ($signals !== []) {
                 $data['signals'] = $signals;
             }
+        }
+        $context = $this->context?->toArray() ?? [];
+        if ($context !== []) {
+            $data['context'] = $context;
         }
 
         return $data;
