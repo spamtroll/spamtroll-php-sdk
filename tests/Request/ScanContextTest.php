@@ -48,6 +48,37 @@ it('cuts long text on a character boundary', function (): void {
         ->and(strlen($context->parent ?? ''))->toBe(2 * ScanContext::MAX_PARENT_BYTES);
 });
 
+it('repairs invalid UTF-8 before cutting title and parent', function (): void {
+    $context = new ScanContext(
+        null,
+        str_repeat('a', ScanContext::MAX_TITLE_BYTES - 1) . "\xE9",
+        str_repeat("a\xE9", ScanContext::MAX_PARENT_BYTES),
+    );
+    $data = $context->toArray();
+    $decoded = json_decode(
+        (string) json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE),
+        true,
+    );
+
+    expect(mb_check_encoding($data['title'] . $data['parent'], 'UTF-8'))->toBeTrue()
+        ->and(strlen($data['title']))->toBeLessThanOrEqual(ScanContext::MAX_TITLE_BYTES)
+        ->and(strlen($data['parent']))->toBeLessThanOrEqual(ScanContext::MAX_PARENT_BYTES)
+        ->and($decoded['title'])->toBeString()
+        ->and($decoded['parent'])->toBeString()
+        ->and(strlen($decoded['title']))->toBeLessThanOrEqual(ScanContext::MAX_TITLE_BYTES)
+        ->and(strlen($decoded['parent']))->toBeLessThanOrEqual(ScanContext::MAX_PARENT_BYTES);
+});
+
+it('leaves valid UTF-8 title and parent unchanged', function (): void {
+    $title = 'Tytuł wątku — żółć';
+    $parent = 'Rodzic wątku — gęślą jaźń';
+
+    expect((new ScanContext(null, $title, $parent))->toArray())->toBe([
+        'title' => $title,
+        'parent' => $parent,
+    ]);
+});
+
 it('adds the context to the check request payload', function (): void {
     $request = new CheckSpamRequest(
         'Great photo!',

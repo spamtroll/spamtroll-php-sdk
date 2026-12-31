@@ -88,7 +88,7 @@ final class CheckSpamRequest
      */
     public function isContentTruncated(): bool
     {
-        return strlen($this->content) > self::MAX_CONTENT_BYTES;
+        return strlen(mb_scrub($this->content, 'UTF-8')) > self::MAX_CONTENT_BYTES;
     }
 
     /**
@@ -135,11 +135,16 @@ final class CheckSpamRequest
 
     private function truncatedContent(): string
     {
-        if (!$this->isContentTruncated()) {
-            return $this->content;
+        // Repair invalid UTF-8 before cutting: json_encode substitutes every
+        // bad byte with U+FFFD (three bytes), which would push the payload
+        // past the limit the backend enforces.
+        $content = mb_scrub($this->content, 'UTF-8');
+
+        if (strlen($content) <= self::MAX_CONTENT_BYTES) {
+            return $content;
         }
 
         // Cut on a character boundary so the payload stays valid UTF-8.
-        return mb_strcut($this->content, 0, self::MAX_CONTENT_BYTES);
+        return mb_strcut($content, 0, self::MAX_CONTENT_BYTES);
     }
 }

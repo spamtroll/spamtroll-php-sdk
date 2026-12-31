@@ -29,6 +29,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/scan/check` and on each `/scan/batch` item. They read as `false` / `[]`
   when an older server or a skipped scan does not send them.
 
+### Fixed
+
+- `content`, `context.title` and `context.parent` with invalid UTF-8 (for
+  example latin-1 leftovers) are repaired before being cut to the backend byte
+  limits. Previously `json_encode()` expanded each bad byte to U+FFFD after the
+  cut, so the request could exceed the limit and the backend answered with 422,
+  skipping the scan. Valid UTF-8 produces the same payload as before.
+
 ## [0.11.1] - 2026-12-01
 
 - Refer to the [Spamtroll limits and quotas FAQ](https://spamtroll.io/faq#limits) for current scan allowances and reset times.
