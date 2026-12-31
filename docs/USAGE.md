@@ -159,7 +159,7 @@ $request = new CheckSpamRequest(
 | `title` | 500 bytes | The thread, the item or the e-mail subject, for example "Photo published on example.com". |
 | `parent` | 8 KiB | The text being replied to: the first post of a thread, the post the author answers, or the description of the commented item. |
 
-All fields are optional. The SDK cuts long values to the limits on a character boundary, so a long thread never makes a scan fail. Only the AI stage reads the context, and only when the other checks cannot decide. It is a hint: it never makes spam safe, and the text is treated as untrusted like `content`. It needs a backend that supports it; an older backend ignores the field.
+All fields are optional. The SDK repairs invalid UTF-8 and cuts long values to the limits on a character boundary, so a long thread never makes a scan fail. Only the AI stage reads the context, and only when the other checks cannot decide. It is a hint: it never makes spam safe, and the text is treated as untrusted like `content`. It needs a backend that supports it; an older backend ignores the field.
 
 ### Form and account signals
 

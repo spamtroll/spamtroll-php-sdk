@@ -7,6 +7,7 @@ use Spamtroll\Sdk\Exception\ConnectionException;
 use Spamtroll\Sdk\Request\BatchCheckRequest;
 use Spamtroll\Sdk\Request\CheckSpamRequest;
 use Spamtroll\Sdk\Request\ClientSignals;
+use Spamtroll\Sdk\Request\ScanContext;
 use Spamtroll\Sdk\Response\BatchCheckResponse;
 use Spamtroll\Sdk\Response\CheckSpamResponse;
 
@@ -146,6 +147,29 @@ it('keeps the order of the items and re-indexes the list', function (): void {
 
     expect(array_keys($request->items))->toBe([0, 1])
         ->and($request->toArray()['items'][1]['content'])->toBe('second');
+});
+
+it('repairs invalid UTF-8 in every batch item before cutting', function (): void {
+    $http = fakeHttp()->queueJson(200, [
+        'success' => true,
+        'data' => ['results' => [['status' => 'safe', 'spam_score' => 0.0]]],
+    ]);
+    $request = new BatchCheckRequest([
+        new CheckSpamRequest(
+            str_repeat('a', CheckSpamRequest::MAX_CONTENT_BYTES - 1) . "\xE9",
+            context: new ScanContext(null, str_repeat('a', ScanContext::MAX_TITLE_BYTES - 1) . "\xE9"),
+        ),
+    ]);
+
+    makeClient($http)->checkBatch($request);
+
+    $item = json_decode((string) $http->lastCall()['body'], true)['items'][0];
+    $content = $item['content'];
+    $title = $item['context']['title'];
+
+    expect(mb_check_encoding($content . $title, 'UTF-8'))->toBeTrue()
+        ->and(strlen($content))->toBeLessThanOrEqual(CheckSpamRequest::MAX_CONTENT_BYTES)
+        ->and(strlen($title))->toBeLessThanOrEqual(ScanContext::MAX_TITLE_BYTES);
 });
 
 it('serialises signals for each batch item and omits them when absent', function (): void {

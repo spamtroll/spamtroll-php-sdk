@@ -58,11 +58,17 @@ final class ScanContext
         if ($kind !== '') {
             $data['kind'] = $kind;
         }
-        if ($this->title !== null && trim($this->title) !== '') {
-            $data['title'] = mb_strcut($this->title, 0, self::MAX_TITLE_BYTES);
+        if ($this->title !== null) {
+            $title = mb_scrub($this->title, 'UTF-8');
+            if (trim($title) !== '') {
+                $data['title'] = mb_strcut($title, 0, self::MAX_TITLE_BYTES);
+            }
         }
-        if ($this->parent !== null && trim($this->parent) !== '') {
-            $data['parent'] = mb_strcut($this->parent, 0, self::MAX_PARENT_BYTES);
+        if ($this->parent !== null) {
+            $parent = mb_scrub($this->parent, 'UTF-8');
+            if (trim($parent) !== '') {
+                $data['parent'] = mb_strcut($parent, 0, self::MAX_PARENT_BYTES);
+            }
         }
 
         return $data;

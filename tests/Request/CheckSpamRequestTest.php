@@ -82,6 +82,36 @@ it('leaves content below the cap untouched', function (): void {
         ->and($request->toArray()['content'])->toBe('short body');
 });
 
+it('keeps valid UTF-8 content byte-for-byte', function (): void {
+    $content = 'Zażółć gęślą jaźń — ąęż';
+    $long = str_repeat('ą', CheckSpamRequest::MAX_CONTENT_BYTES);
+
+    expect((new CheckSpamRequest($content))->toArray()['content'])->toBe($content)
+        ->and((new CheckSpamRequest($long))->toArray()['content'])
+        ->toBe(substr($long, 0, CheckSpamRequest::MAX_CONTENT_BYTES));
+});
+
+it('repairs invalid UTF-8 before cutting content to the limit', function (): void {
+    $inputs = [
+        'invalid byte at the limit' => str_repeat('a', CheckSpamRequest::MAX_CONTENT_BYTES - 1) . "\xE9",
+        'long invalid text' => str_repeat("a\xE9", CheckSpamRequest::MAX_CONTENT_BYTES),
+    ];
+
+    foreach ($inputs as $name => $raw) {
+        $request = new CheckSpamRequest($raw);
+        $content = $request->toArray()['content'];
+        $decoded = json_decode(
+            (string) json_encode(['content' => $content], JSON_INVALID_UTF8_SUBSTITUTE),
+            true,
+        );
+
+        expect(mb_check_encoding($content, 'UTF-8'))->toBeTrue($name)
+            ->and(strlen($content))->toBeLessThanOrEqual(CheckSpamRequest::MAX_CONTENT_BYTES)
+            ->and($decoded['content'])->toBeString()
+            ->and(strlen($decoded['content']))->toBeLessThanOrEqual(CheckSpamRequest::MAX_CONTENT_BYTES);
+    }
+});
+
 it('omits disabled_checks by default and when the list is empty', function (): void {
     expect((new CheckSpamRequest('hi'))->toArray())->toBe(['content' => 'hi', 'source' => 'generic'])
         ->and((new CheckSpamRequest('hi', disabledChecks: []))->toArray())
